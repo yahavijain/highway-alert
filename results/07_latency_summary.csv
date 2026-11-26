@@ -1,0 +1,6 @@
+measure,n,mean_ms,median_ms,p95_ms,max_ms
+report_accepted,50,289.3,277.0,484.3,839.6
+report_rejected,50,296.1,265.0,544.2,654.6
+alert_check,100,9.6,8.9,12.2,59.3
+end_to_end,20,206.7,200.4,239.5,260.8
+cold_start,1,15745.2,,,

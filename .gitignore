@@ -5,3 +5,4 @@ datasets/
 .env
 uploads/
 *.db
+latency_images/
