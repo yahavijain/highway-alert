@@ -1,0 +1,13 @@
+metric,value
+total_images,1799
+original_train,1259
+original_valid,364
+original_test,176
+near_duplicate_pairs_across_original_splits,224
+unique_groups,1390
+images_in_duplicate_groups,754
+new_train,1259
+new_valid,270
+new_test,270
+phash_hamming_threshold,6
+seed,42

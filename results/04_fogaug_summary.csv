@@ -1,0 +1,5 @@
+,map50_mean,map50_mean,map50_mean,map50_mean,map50_mean,map50_std,map50_std,map50_std,map50_std,map50_std,recall_mean,recall_mean,recall_mean,recall_mean,recall_mean
+condition,clean,light,medium,dense,patchy,clean,light,medium,dense,patchy,clean,light,medium,dense,patchy
+variant,,,,,,,,,,,,,,,
+fogaug,0.8675,0.8676,0.8663,0.85,0.865,0.0096,0.0118,0.0087,0.0093,0.0092,0.8166,0.8114,0.8114,0.7896,0.8116
+standard,0.8729,0.8502,0.813,0.6874,0.8314,0.0053,0.0046,0.0073,0.0339,0.0102,0.8127,0.7913,0.7358,0.6076,0.7799

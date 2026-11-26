@@ -1,0 +1,19 @@
+pos_noise_m,heading_noise_deg,method,must_alert_recall,passed_alert_rate,opposite_alert_rate,far_alert_rate,useful_share
+5,5,distance only,1.0,1.0,1.0,0.003,0.251
+5,5,distance + direction,0.999,0.0,0.999,0.001,0.505
+5,15,distance only,1.0,1.0,1.0,0.003,0.251
+5,15,distance + direction,0.999,0.0,0.998,0.001,0.505
+5,30,distance only,1.0,1.0,1.0,0.003,0.251
+5,30,distance + direction,0.946,0.0,0.946,0.001,0.505
+15,5,distance only,1.0,0.999,0.998,0.005,0.251
+15,5,distance + direction,0.998,0.001,0.995,0.002,0.505
+15,15,distance only,1.0,0.999,0.998,0.005,0.251
+15,15,distance + direction,0.997,0.001,0.994,0.002,0.505
+15,30,distance only,1.0,0.999,0.998,0.005,0.251
+15,30,distance + direction,0.945,0.001,0.943,0.002,0.505
+30,5,distance only,0.999,0.997,0.998,0.007,0.251
+30,5,distance + direction,0.995,0.002,0.992,0.003,0.504
+30,15,distance only,0.999,0.997,0.998,0.007,0.251
+30,15,distance + direction,0.994,0.002,0.992,0.003,0.504
+30,30,distance only,0.999,0.997,0.998,0.007,0.251
+30,30,distance + direction,0.939,0.002,0.938,0.003,0.503
