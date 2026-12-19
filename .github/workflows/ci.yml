@@ -3,10 +3,29 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        db: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: highway
+          POSTGRES_PASSWORD: highway
+          POSTGRES_DB: highway
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U highway" --health-interval 5s
+          --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install fastapi sqlalchemy pillow python-multipart httpx pytest
-      - run: pytest -v
+      - run: pip install fastapi sqlalchemy pillow python-multipart httpx pytest "psycopg[binary]" alembic
+      - name: Run tests
+        env:
+          DATABASE_URL: ${{ matrix.db == 'postgres' && 'postgresql+psycopg://highway:highway@localhost:5432/highway' || '' }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then unset DATABASE_URL; fi
+          pytest -v
