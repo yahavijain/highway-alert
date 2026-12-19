@@ -14,7 +14,6 @@ from models import Vehicle, Accident, Report, utcnow
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("highway-alert")
 
-Base.metadata.create_all(engine)
 app = FastAPI(title="Highway Accident Alert", version="1.0.0")
 MODEL_PATH = os.getenv("MODEL_PATH", "best.pt")
 _model = None
