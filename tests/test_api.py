@@ -195,3 +195,20 @@ def test_limits_are_separate_per_endpoint(monkeypatch):
     assert set_location(28.8, 0).status_code == 200
     assert set_location(28.8, 0).status_code == 429
     assert client.get("/accidents").status_code == 200
+
+def test_home_page_is_served():
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Highway Alert" in r.text
+
+
+def test_static_assets_are_served():
+    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/style.css").status_code == 200
+
+
+def test_accident_list_has_created_at(monkeypatch):
+    use_model(monkeypatch, [0.9])
+    send_report()
+    item = client.get("/accidents").json()[0]
+    assert item["created_at"].endswith("Z")

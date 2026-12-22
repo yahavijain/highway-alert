@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <title>Highway Alert · AI-verified accident warnings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="driver">
+
+<!-- icon set -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-nav" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  </defs>
+</svg>
+
+<div id="map"></div>
+
+<header class="topbar">
+  <a class="brand" href="/">
+    <span class="logo"><svg class="ic"><use href="#i-shield"/></svg></span>
+    <span class="brand-text"><b>Highway Alert</b><small>AI-verified accident warnings</small></span>
+  </a>
+  <div class="top-right">
+    <span id="gps" class="pill"><i class="dot"></i><span id="gpsText">Not tracking</span></span>
+    <a class="icon-btn" href="/about" title="How it works" aria-label="How it works"><svg class="ic"><use href="#i-info"/></svg></a>
+  </div>
+</header>
+
+<section id="alert" class="alert" hidden role="alert" aria-live="assertive">
+  <span class="alert-icon"><svg class="ic"><use href="#i-alert"/></svg></span>
+  <div class="alert-body">
+    <strong id="alertTitle">Accident ahead</strong>
+    <span>Slow down and keep a safe distance</span>
+    <div class="meter"><i id="alertBar"></i></div>
+  </div>
+</section>
+
+<div class="legend">
+  <span><i class="lg me"></i>You</span>
+  <span><i class="lg acc"></i>Verified accident</span>
+  <span><i class="lg zone"></i>5 km alert zone</span>
+</div>
+
+<main class="dock">
+  <div class="stats">
+    <div><small>Heading</small><b id="hdg">—</b></div>
+    <button id="listBtn" class="stat-btn"><small>Accidents</small><b id="count">0</b></button>
+    <div><small>Alert rule</small><b>5 km · ±60°</b></div>
+  </div>
+  <div class="actions">
+    <button id="trackBtn" class="btn primary"><svg class="ic"><use href="#i-nav"/></svg><span>Start tracking</span></button>
+    <label class="btn amber"><svg class="ic"><use href="#i-camera"/></svg><span>Report</span>
+      <input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+    <a class="btn danger" href="tel:112"><svg class="ic"><use href="#i-phone"/></svg><span>SOS 112</span></a>
+  </div>
+  <div class="links">
+    <button id="simBtn" class="link"><svg class="ic sm"><use href="#i-play"/></svg>Simulate a drive</button>
+    <span>·</span><a href="/admin">Admin</a><span>·</span><a href="/about">About</a>
+  </div>
+</main>
+
+<!-- report sheet -->
+<div id="reportSheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <button class="close" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+    <h2>Accident report</h2>
+    <img id="preview" class="preview" alt="Your photo">
+    <div id="reportBody"></div>
+  </div>
+</div>
+
+<!-- accidents sheet -->
+<div id="listSheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <button class="close" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+    <h2>Active accidents</h2>
+    <div id="accList"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

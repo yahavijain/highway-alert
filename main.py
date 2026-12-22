@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, UploadFile, File, Form, Depends, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,6 +17,7 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("highway-alert")
 
 app = FastAPI(title="Highway Accident Alert", version="1.0.0")
+app.mount("/static", StaticFiles(directory="static"), name="static")
 MODEL_PATH = os.getenv("MODEL_PATH", "best.pt")
 _model = None
 
@@ -78,7 +80,7 @@ def health():
 
 @app.get("/")
 def home():
-    return FileResponse("index.html")
+    return FileResponse("static/index.html")
 
 
 @app.post("/location")
@@ -167,7 +169,8 @@ def alerts(vehicle_id: str, db: Session = Depends(get_db), _: None = Depends(lim
 def list_accidents(db: Session = Depends(get_db), _: None = Depends(limit_read)):
     return [
         {"id": a.id, "lat": a.lat, "lon": a.lon,
-         "confidence": round(a.confidence, 3), "reports": len(a.reports)}
+         "confidence": round(a.confidence, 3), "reports": len(a.reports), 
+         "created_at": a.created_at.isoformat() + "Z"}
         for a in active_accidents(db)
     ]
 
