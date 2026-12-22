@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from database import Base, engine, get_db
 from models import Vehicle, Accident, Report, utcnow
+from security import limit_location, limit_report, limit_read, require_admin
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("highway-alert")
@@ -87,6 +88,7 @@ def update_location(
     lon: float = Form(..., ge=-180, le=180),
     heading: float = Form(0, ge=0, le=360),
     db: Session = Depends(get_db),
+    _: None = Depends(limit_location),
 ):
     v = db.get(Vehicle, vehicle_id)
     if v:
@@ -104,6 +106,7 @@ def report(
     lat: float = Form(..., ge=-90, le=90),
     lon: float = Form(..., ge=-180, le=180),
     db: Session = Depends(get_db),
+    _: None = Depends(limit_report),
 ):
     if not (file.content_type or "").startswith("image/"):
         raise HTTPException(400, "Only image files are accepted")
@@ -144,7 +147,7 @@ def report(
 
 
 @app.get("/alerts/{vehicle_id}")
-def alerts(vehicle_id: str, db: Session = Depends(get_db)):
+def alerts(vehicle_id: str, db: Session = Depends(get_db), _: None = Depends(limit_read)):
     v = db.get(Vehicle, vehicle_id)
     if not v or utcnow() - v.updated_at > VEHICLE_FRESH:
         return {"alerts": []}
@@ -161,7 +164,7 @@ def alerts(vehicle_id: str, db: Session = Depends(get_db)):
 
 
 @app.get("/accidents")
-def list_accidents(db: Session = Depends(get_db)):
+def list_accidents(db: Session = Depends(get_db), _: None = Depends(limit_read)):
     return [
         {"id": a.id, "lat": a.lat, "lon": a.lon,
          "confidence": round(a.confidence, 3), "reports": len(a.reports)}
@@ -170,7 +173,7 @@ def list_accidents(db: Session = Depends(get_db)):
 
 
 @app.post("/accidents/{accident_id}/close")
-def close_accident(accident_id: int, db: Session = Depends(get_db)):
+def close_accident(accident_id: int, db: Session = Depends(get_db), _: None = Depends(require_admin)):
     a = db.get(Accident, accident_id)
     if not a:
         raise HTTPException(404, "Accident not found")

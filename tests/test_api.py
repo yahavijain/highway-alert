@@ -12,9 +12,11 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 import main
+import security
 from database import Base, engine
 
 client = TestClient(main.app)
+ADMIN = {"X-API-Key": "test-admin-key"}
 
 
 class FakeConf:
@@ -65,6 +67,8 @@ def set_location(lat, heading, lon=77.2, vid="car1"):
 
 @pytest.fixture(autouse=True)
 def fresh_db(tmp_path, monkeypatch):
+    monkeypatch.setenv("ADMIN_API_KEY", "test-admin-key")
+    security.reset_limits()
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     monkeypatch.setattr(main, "UPLOAD_DIR", tmp_path)
@@ -150,9 +154,44 @@ def test_close_accident_stops_alerts(monkeypatch):
     send_report()
     set_location(28.78, heading=0)
     acc_id = client.get("/accidents").json()[0]["id"]
-    assert client.post(f"/accidents/{acc_id}/close").status_code == 200
+    assert client.post(f"/accidents/{acc_id}/close", headers=ADMIN).status_code == 200
     assert client.get("/alerts/car1").json()["alerts"] == []
 
 
 def test_close_missing_accident_404():
-    assert client.post("/accidents/999/close").status_code == 404
+    assert client.post("/accidents/999/close", headers=ADMIN).status_code == 404
+def test_close_requires_api_key(monkeypatch):
+    use_model(monkeypatch, [0.9])
+    acc_id = send_report().json()["accident"]["id"]
+    assert client.post(f"/accidents/{acc_id}/close").status_code == 401
+    bad = {"X-API-Key": "wrong"}
+    assert client.post(f"/accidents/{acc_id}/close", headers=bad).status_code == 401
+    assert client.get("/accidents").json()  # still open
+
+
+def test_close_disabled_without_server_key(monkeypatch):
+    monkeypatch.delenv("ADMIN_API_KEY")
+    assert client.post("/accidents/1/close", headers=ADMIN).status_code == 503
+
+
+def test_report_rate_limited(monkeypatch):
+    use_model(monkeypatch, [0.9])
+    monkeypatch.setenv("RATE_LIMIT_REPORT", "2")
+    assert send_report().status_code == 200
+    assert send_report().status_code == 200
+    r = send_report()
+    assert r.status_code == 429
+    assert int(r.headers["Retry-After"]) >= 1
+
+
+def test_location_rate_limited(monkeypatch):
+    monkeypatch.setenv("RATE_LIMIT_LOCATION", "3")
+    codes = [set_location(28.8, 0).status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 429]
+
+
+def test_limits_are_separate_per_endpoint(monkeypatch):
+    monkeypatch.setenv("RATE_LIMIT_LOCATION", "1")
+    assert set_location(28.8, 0).status_code == 200
+    assert set_location(28.8, 0).status_code == 429
+    assert client.get("/accidents").status_code == 200
