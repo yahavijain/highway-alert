@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Highway Alert</title>
+<meta name="theme-color" content="#0b1220">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/pages.css">
+</head>
+<body class="page">
+<div class="wrap">
+  <header class="nav">
+    <a class="brand" href="/">
+      <span class="logo"><svg class="ic" style="color:#fff"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+      <span class="brand-text"><b>Highway Alert</b><small>Admin console</small></span>
+    </a>
+    <nav class="nav-links">
+      <a class="pill-link" href="/">Driver app</a>
+      <a class="pill-link" href="/about">About</a>
+      <button id="signOut" class="pill-link" hidden>Sign out</button>
+    </nav>
+  </header>
+
+  <!-- login -->
+  <section id="loginView" class="card login" hidden>
+    <span class="logo"><svg class="ic" style="color:#fff;width:26px;height:26px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+    <h1>Admin sign in</h1>
+    <p class="muted">Enter the admin key to review reports and close accidents.</p>
+    <form id="loginForm" autocomplete="off">
+      <input id="keyInput" class="field" type="password" placeholder="Admin key" aria-label="Admin key" required>
+      <button class="btn primary" type="submit">Sign in</button>
+      <div id="loginErr" class="err" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- dashboard -->
+  <main id="dashView" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Dashboard</h1>
+        <small><span class="live-dot"></span><span id="updated">Connecting…</span></small>
+      </div>
+      <button id="testBtn" class="btn primary sm">+ Create test accident</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="card stat hot"><small>Active accidents</small><b id="sActive">–</b></div>
+      <div class="card stat"><small>Photo reports</small><b id="sReports">–</b></div>
+      <div class="card stat"><small>Vehicles online</small><b id="sVehicles">–</b></div>
+      <div class="card stat"><small>Avg. confidence</small><b id="sConf">–</b></div>
+      <div class="card stat"><small>Closed so far</small><b id="sClosed">–</b></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Live map</h2>
+        <div id="adminMap"></div>
+      </div>
+      <div class="card">
+        <h2>Accidents</h2>
+        <div class="toolbar" id="filters">
+          <button class="chip on" data-f="all">All</button>
+          <button class="chip" data-f="active">Active</button>
+          <button class="chip" data-f="closed">Closed</button>
+        </div>
+        <div id="accList" class="acc-list"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/admin.js"></script>
+</body>
+</html>

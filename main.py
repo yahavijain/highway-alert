@@ -12,12 +12,14 @@ from sqlalchemy.orm import Session
 from database import Base, engine, get_db
 from models import Vehicle, Accident, Report, utcnow
 from security import limit_location, limit_report, limit_read, require_admin
+from admin import router as admin_router
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("highway-alert")
 
 app = FastAPI(title="Highway Accident Alert", version="1.0.0")
 app.mount("/static", StaticFiles(directory="static"), name="static")
+app.include_router(admin_router)
 MODEL_PATH = os.getenv("MODEL_PATH", "best.pt")
 _model = None
 
@@ -81,6 +83,15 @@ def health():
 @app.get("/")
 def home():
     return FileResponse("static/index.html")
+
+@app.get("/admin", include_in_schema=False)
+def admin_page():
+    return FileResponse("static/admin.html")
+
+
+@app.get("/about", include_in_schema=False)
+def about_page():
+    return FileResponse("static/about.html")
 
 
 @app.post("/location")
