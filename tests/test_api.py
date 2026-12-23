@@ -212,3 +212,59 @@ def test_accident_list_has_created_at(monkeypatch):
     send_report()
     item = client.get("/accidents").json()[0]
     assert item["created_at"].endswith("Z")
+
+def test_admin_endpoints_need_key():
+    for path in ("/admin/check", "/admin/stats", "/admin/accidents"):
+        assert client.get(path).status_code == 401
+        assert client.get(path, headers={"X-API-Key": "wrong"}).status_code == 401
+        assert client.get(path, headers=ADMIN).status_code == 200
+    assert client.post("/admin/test-accident").status_code == 401
+
+
+def test_admin_disabled_without_server_key(monkeypatch):
+    monkeypatch.delenv("ADMIN_API_KEY")
+    assert client.get("/admin/check", headers=ADMIN).status_code == 503
+
+
+def test_admin_stats_and_list(monkeypatch):
+    use_model(monkeypatch, [0.9])
+    send_report()
+    set_location(28.78, heading=0)
+    stats = client.get("/admin/stats", headers=ADMIN).json()
+    assert stats["active_accidents"] == 1
+    assert stats["total_reports"] == 1
+    assert stats["vehicles_online"] == 1
+    assert stats["avg_confidence"] == pytest.approx(0.9)
+    item = client.get("/admin/accidents", headers=ADMIN).json()[0]
+    assert item["status"] == "active"
+    assert len(item["reports"]) == 1
+    client.post(f"/accidents/{item['id']}/close", headers=ADMIN)
+    stats = client.get("/admin/stats", headers=ADMIN).json()
+    assert stats["active_accidents"] == 0 and stats["closed_accidents"] == 1
+    assert client.get("/admin/accidents", headers=ADMIN).json()[0]["status"] == "closed"
+
+
+def test_admin_report_photo(monkeypatch):
+    use_model(monkeypatch, [0.9])
+    send_report()
+    rid = client.get("/admin/accidents", headers=ADMIN).json()[0]["reports"][0]["id"]
+    assert client.get(f"/admin/reports/{rid}/photo").status_code == 401
+    r = client.get(f"/admin/reports/{rid}/photo", headers=ADMIN)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    assert client.get("/admin/reports/999/photo", headers=ADMIN).status_code == 404
+
+
+def test_admin_test_accident_triggers_alert():
+    r = client.post("/admin/test-accident", headers=ADMIN)
+    assert r.status_code == 200
+    a = r.json()
+    set_location(a["lat"] - 0.03, heading=0, lon=a["lon"])
+    assert len(client.get("/alerts/car1").json()["alerts"]) == 1
+    assert client.get("/accidents").json()[0]["reports"] == 0
+
+
+def test_admin_and_about_pages_are_served():
+    assert "Admin" in client.get("/admin").text
+    assert "How it works" in client.get("/about").text
+    assert client.get("/static/admin.js").status_code == 200
+    assert client.get("/static/pages.css").status_code == 200
