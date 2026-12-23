@@ -268,3 +268,6 @@ def test_admin_and_about_pages_are_served():
     assert "How it works" in client.get("/about").text
     assert client.get("/static/admin.js").status_code == 200
     assert client.get("/static/pages.css").status_code == 200
+
+def test_static_files_are_not_cached():
+    assert client.get("/static/app.js").headers["cache-control"] == "no-store"

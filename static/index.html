@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=5">
 </head>
 <body class="driver">
 
@@ -70,6 +70,7 @@
   </div>
   <div class="links">
     <button id="simBtn" class="link"><svg class="ic sm"><use href="#i-play"/></svg>Simulate a drive</button>
+    <span>.<span><button id="soundBtn" class="link">Test sound</button>
     <span>·</span><a href="/admin">Admin</a><span>·</span><a href="/about">About</a>
   </div>
 </main>
@@ -96,6 +97,6 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=5"></script>
 </body>
 </html>

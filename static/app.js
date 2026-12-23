@@ -103,6 +103,8 @@ function stopTracking() {
   clearInterval(simTimer); clearInterval(alertTimer);
   watchId = simTimer = alertTimer = null;
   mode = "idle"; vid = realId;
+  spoken.clear();
+  if (wake) { wake.release().catch(() => {}); wake = null; }
   hideAlert(); setTrackButton(false); setStatus("Not tracking");
   $("#simBtn").lastChild.textContent = "Simulate a drive";
 }
@@ -145,8 +147,64 @@ function startSim() {
   startAlerts();
   toast("Driving north towards the accident. The alert appears inside 5 km.");
 }
-$("#trackBtn").addEventListener("click", () => (mode === "idle" ? startGps() : stopTracking()));
-$("#simBtn").addEventListener("click", startSim);
+$("#trackBtn").addEventListener("click", () => {
+  unlockSound();
+  if (mode === "idle") { startGps(); keepAwake(); } else stopTracking();
+});
+$("#simBtn").addEventListener("click", () => { unlockSound(); startSim(); if (mode !== "idle") keepAwake(); });
+$("#soundBtn").addEventListener("click", () =>
+  unlockSound().then(() => announce("Accident alert test. Slow down and keep a safe distance.")));
+
+/* ---------------- sound: beep + voice ---------------- */
+function makeBeep() {                         // builds a short two-tone beep (a WAV file) in memory
+  const rate = 22050, tones = [[880, 0.18], [0, 0.06], [880, 0.18], [0, 0.06], [1175, 0.3]];
+  const n = tones.reduce((s, t) => s + Math.floor(rate * t[1]), 0);
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, "data"); v.setUint32(40, n * 2, true);
+  let o = 44;
+  tones.forEach(([f, d]) => {
+    const m = Math.floor(rate * d);
+    for (let i = 0; i < m; i++, o += 2) {
+      const env = Math.min(1, i / 200, (m - i) / 200);          // fade in and out, no clicks
+      v.setInt16(o, f ? Math.sin(2 * Math.PI * f * i / rate) * 0.8 * env * 32767 : 0, true);
+    }
+  });
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+const beep = new Audio(makeBeep());
+beep.preload = "auto";
+let unlocking = null;
+function unlockSound() {                      // run inside a tap: phones block sound until the user touches the page
+  if (unlocking) return unlocking;
+  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  beep.muted = true;
+  unlocking = Promise.resolve(beep.play())
+    .then(() => { beep.pause(); beep.currentTime = 0; })
+    .catch(() => { unlocking = null; })
+    .finally(() => { beep.muted = false; });
+  return unlocking;
+}
+function announce(text) {                     // beep first (takes over the audio from music), then speak
+  const speak = () => {
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-IN"; u.rate = 0.95; u.volume = 1;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  };
+  beep.currentTime = 0;
+  Promise.resolve(beep.play()).then(() => setTimeout(speak, 850)).catch(speak);
+}
+let wake = null;                              // keep the screen on while tracking, so the phone keeps sending GPS
+async function keepAwake() { try { wake = await navigator.wakeLock.request("screen"); } catch (e) {} }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && mode !== "idle") keepAwake();
+});
 
 /* ---------------- alerts ---------------- */
 function showAlert(a) {
@@ -155,7 +213,7 @@ function showAlert(a) {
   $("#alert").hidden = false; document.body.classList.add("alerting");
   if (!spoken.has(a.accident_id)) {
     spoken.add(a.accident_id);
-    try { speechSynthesis.speak(new SpeechSynthesisUtterance(a.message)); } catch (e) {}
+    announce(a.message);
     if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
   }
 }
