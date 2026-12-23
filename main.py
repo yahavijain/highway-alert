@@ -18,7 +18,16 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("highway-alert")
 
 app = FastAPI(title="Highway Accident Alert", version="1.0.0")
-app.mount("/static", StaticFiles(directory="static"), name="static")
+class NoCacheStatic(StaticFiles):
+    """Static files that browsers and proxies must always fetch fresh."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+
+app.mount("/static", NoCacheStatic(directory="static"), name="static")
 app.include_router(admin_router)
 MODEL_PATH = os.getenv("MODEL_PATH", "best.pt")
 _model = None
